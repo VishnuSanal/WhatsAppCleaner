@@ -316,7 +316,11 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
                                     items = list,
                                     key = { it.path }
                                 ) {
-                                    ItemGridCard(it, navController, selectedItems.contains(it)) {
+                                    ItemGridCard(
+                                        it,
+                                        navController,
+                                        isSelected = selectedItems.contains(it)
+                                    ) {
                                         if (selectedItems.contains(it)) selectedItems.remove(it)
                                         else selectedItems.add(it)
                                     }

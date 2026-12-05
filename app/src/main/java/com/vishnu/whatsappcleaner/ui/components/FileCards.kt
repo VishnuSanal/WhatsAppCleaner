@@ -79,11 +79,11 @@ import java.text.DateFormat
 fun SingleCard(
     listDirectory: ListDirectory,
     navController: NavHostController,
+    isPlaceholder: Boolean = false,
 ) {
     val bgColor = MaterialTheme.colorScheme.secondaryContainer
     val textColor = MaterialTheme.colorScheme.onSecondaryContainer
 
-    val isPlaceholder = listDirectory.path.contains(Constants.LIST_LOADING_INDICATION)
     val modifier = if (isPlaceholder) Modifier.shimmer() else Modifier
     val onClick = {
         if (!isPlaceholder) {
@@ -165,15 +165,12 @@ fun ItemGridCard(
 
         val thumbnailSizePx = gridThumbnailSizePx()
 
-        val isPlaceholder = listFile.path.contains(Constants.LIST_LOADING_INDICATION)
-        val modifier = if (isPlaceholder) Modifier.shimmer() else Modifier
-
         LaunchedEffect(isSelected) {
             selected = isSelected
         }
 
         Card(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .padding(
@@ -188,9 +185,9 @@ fun ItemGridCard(
                         detectTapGestures(onLongPress = {
                             selected = !selected
 
-                            if (!isPlaceholder) toggleSelection()
+                            toggleSelection()
                         }, onTap = {
-                            if (!isPlaceholder) openFile(navController.context, listFile)
+                            openFile(navController.context, listFile)
                         })
                     }
             ) {
@@ -200,7 +197,7 @@ fun ItemGridCard(
                     onClick = {
                         selected = !selected
 
-                        if (!isPlaceholder) toggleSelection()
+                        toggleSelection()
                     }
                 )
 
@@ -226,15 +223,12 @@ fun ItemListCard(
 
     val thumbnailSizePx = with(LocalDensity.current) { Constants.DETAILS_LIST_THUMBNAIL_SIZE_DP.dp.roundToPx() }
 
-    val isPlaceholder = listFile.path.contains(Constants.LIST_LOADING_INDICATION)
-    val modifier = if (isPlaceholder) Modifier.shimmer() else Modifier
-
     LaunchedEffect(isSelected) {
         selected = isSelected
     }
 
     Card(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 8.dp),
         shape = RoundedCornerShape(8.dp),
@@ -248,9 +242,9 @@ fun ItemListCard(
                     detectTapGestures(onLongPress = {
                         selected = !selected
 
-                        if (!isPlaceholder) toggleSelection()
+                        toggleSelection()
                     }, onTap = {
-                        if (!isPlaceholder) openFile(navController.context, listFile)
+                        openFile(navController.context, listFile)
                     })
                 },
             verticalAlignment = Alignment.CenterVertically
@@ -262,7 +256,7 @@ fun ItemListCard(
                     .clickable {
                         selected = !selected
 
-                        if (!isPlaceholder) toggleSelection()
+                        toggleSelection()
                     }
             ) {
                 FileThumbnail(listFile, Constants.DETAILS_LIST_THUMBNAIL_SIZE_DP.dp, thumbnailSizePx)

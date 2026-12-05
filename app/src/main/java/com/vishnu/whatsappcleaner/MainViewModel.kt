@@ -89,21 +89,27 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
     private val _isTotalSizeLoading = MutableStateFlow(false)
     val isTotalSizeLoading: StateFlow<Boolean> = _isTotalSizeLoading.asStateFlow()
 
-    private val _directoryItem =
-        MutableStateFlow<ViewState<Pair<String, List<ListDirectory>>>>(ViewState.Loading)
-    val directoryItem: StateFlow<ViewState<Pair<String, List<ListDirectory>>>> =
-        _directoryItem.asStateFlow()
-
-    // Byte size of each folder — the single source of truth the home list and total are derived
-    // from. Lets a folder be re-measured after a deletion without re-walking every folder.
-    private val directorySizeBytes = mutableMapOf<String, Long>()
-
     // The picked root's flavor, probed from disk at the start of each size walk (see
     // [FileRepository.isBusinessRoot]) — it decides the media folder names (see
     // [ListDirectory.getDirectoryList]). @Volatile: set on the walk's dispatcher, read by the
     // deletion re-measure on Dispatchers.IO.
     @Volatile
     private var isBusinessRoot = false
+
+    // The home list starts as the static catalog with inert cards, so something is on screen
+    // before the size walk's first publish; the walk replaces it with measured items.
+    private val _directoryItem =
+        MutableStateFlow<ViewState<Pair<String, List<ListDirectory>>>>(
+            ViewState.Loading(
+                ListDirectory.getDirectoryList(isBusinessRoot)
+            )
+        )
+    val directoryItem: StateFlow<ViewState<Pair<String, List<ListDirectory>>>> =
+        _directoryItem.asStateFlow()
+
+    // Byte size of each folder — the single source of truth the home list and total are derived
+    // from. Lets a folder be re-measured after a deletion without re-walking every folder.
+    private val directorySizeBytes = mutableMapOf<String, Long>()
 
     // View preference
 
@@ -183,7 +189,7 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
             publishDirectoryItem()
 
             // Compute cheap folders first so most sizes appear within ~1s
-            val base = ListDirectory.getDirectoryList("", isBusinessRoot)
+            val base = ListDirectory.getDirectoryList(isBusinessRoot)
             val order = base.indices.sortedBy { directorySizeWeight(base[it].path) }
 
             for (index in order) {
@@ -202,7 +208,7 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
      * shows the running total of everything measured so far.
      */
     private fun publishDirectoryItem() {
-        val items = ListDirectory.getDirectoryList("", isBusinessRoot).map { directory ->
+        val items = ListDirectory.getDirectoryList(isBusinessRoot).map { directory ->
             val bytes = directorySizeBytes[directory.path]
             directory.copy(
                 size = if (bytes == null) CALCULATING
@@ -375,7 +381,7 @@ data class FileFilter(
 )
 
 sealed class ViewState<out T> {
-    data object Loading : ViewState<Nothing>()
+    data class Loading(val loadingList: List<ListDirectory>) : ViewState<Nothing>()
     data class Success<T>(val data: T) : ViewState<T>()
     data class Error(val message: String) : ViewState<Nothing>()
 }

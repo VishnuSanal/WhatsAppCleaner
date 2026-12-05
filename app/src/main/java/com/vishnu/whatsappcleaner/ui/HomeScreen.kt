@@ -124,8 +124,8 @@ fun HomeScreen(
                             isSizeLoading
                         )
                     }
-                    items(ListDirectory.getDirectoryList(Constants.LIST_LOADING_INDICATION)) {
-                        SingleCard(it, navController)
+                    items((directoryItem.value as ViewState.Loading).loadingList) {
+                        SingleCard(it, navController, isPlaceholder = true)
                     }
                 }
 
