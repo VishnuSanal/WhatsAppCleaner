@@ -17,8 +17,8 @@
     <string name="support_coffee_title">Buy me a coffee</string>
     <string name="support_coffee_subtitle">Help keep the app free &amp; ad-free</string>
 
-    <string name="rate_title">Rate on Google Play</string>
-    <string name="rate_subtitle">Ratings help others discover the app</string>
+    <string name="fdroid_title">Get it on F-Droid</string>
+    <string name="fdroid_subtitle">Free &amp; open source app repository</string>
 
     <string name="share_title">Share the app</string>
     <string name="share_subtitle">Tell a friend who\'s low on storage</string>

@@ -159,13 +159,13 @@ fun ItemGridCard(
     isSelected: Boolean = false,
     toggleSelection: () -> Unit,
 ) {
-    key(listFile.uri) {
+    key(listFile.path) {
         // only for keeping track of the UI
         var selected by remember { mutableStateOf(isSelected) }
 
         val thumbnailSizePx = gridThumbnailSizePx()
 
-        val isPlaceholder = listFile.uri.contains(Constants.LIST_LOADING_INDICATION)
+        val isPlaceholder = listFile.path.contains(Constants.LIST_LOADING_INDICATION)
         val modifier = if (isPlaceholder) Modifier.shimmer() else Modifier
 
         LaunchedEffect(isSelected) {
@@ -226,7 +226,7 @@ fun ItemListCard(
 
     val thumbnailSizePx = with(LocalDensity.current) { Constants.DETAILS_LIST_THUMBNAIL_SIZE_DP.dp.roundToPx() }
 
-    val isPlaceholder = listFile.uri.contains(Constants.LIST_LOADING_INDICATION)
+    val isPlaceholder = listFile.path.contains(Constants.LIST_LOADING_INDICATION)
     val modifier = if (isPlaceholder) Modifier.shimmer() else Modifier
 
     LaunchedEffect(isSelected) {

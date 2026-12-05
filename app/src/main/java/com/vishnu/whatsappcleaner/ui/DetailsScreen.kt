@@ -314,7 +314,7 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
                             ) {
                                 items(
                                     items = list,
-                                    key = { it.uri }
+                                    key = { it.path }
                                 ) {
                                     ItemGridCard(it, navController, selectedItems.contains(it)) {
                                         if (selectedItems.contains(it)) selectedItems.remove(it)
@@ -331,7 +331,7 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
                             ) {
                                 items(
                                     items = list,
-                                    key = { it.uri }
+                                    key = { it.path }
                                 ) {
                                     ItemListCard(it, navController, selectedItems.contains(it)) {
                                         if (selectedItems.contains(it)) selectedItems.remove(it)

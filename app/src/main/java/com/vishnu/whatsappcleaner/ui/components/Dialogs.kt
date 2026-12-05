@@ -180,7 +180,7 @@ fun CleanupConfirmationDialog(
         ) {
             items(
                 items = selectedItemsSnapshot,
-                key = { it.uri }
+                key = { it.path }
             ) { listFile ->
                 ConfirmationCard(listFile) {
                     onRemoveItem(listFile)

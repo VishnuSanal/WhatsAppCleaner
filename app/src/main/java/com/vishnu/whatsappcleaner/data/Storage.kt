@@ -25,34 +25,26 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
-import com.vishnu.whatsappcleaner.BuildConfig
 
 /**
  * Decides how WhatsApp media is accessed and reports whether the required access is granted.
  *
- * The direct File API is dramatically faster than SAF (no per-directory IPC; a folder that takes
- * tens of seconds over SAF reads in a couple of seconds), so it is preferred everywhere it is
- * allowed:
+ * The app always uses the direct File API — there is no per-directory IPC, so the heavy folders
+ * (Voice/Video Notes) read in a couple of seconds instead of the tens a SAF walk would take:
  *
- * - API <= 29 — File API via [Manifest.permission.READ_EXTERNAL_STORAGE] (+ legacy external
- *   storage), for every build variant.
- * - API >= 30, non-Play — File API via [Manifest.permission.MANAGE_EXTERNAL_STORAGE] (All Files
- *   Access). `Android/media/<pkg>` is readable with All Files Access (unlike `Android/data`).
- * - API >= 30, Play — SAF, because Google Play forbids All Files Access for this use case.
+ * - API <= 29 — legacy external storage via [Manifest.permission.READ_EXTERNAL_STORAGE] (+ the
+ *   `requestLegacyExternalStorage` manifest flag, which opts API 29 out of scoped storage).
+ * - API >= 30 — All Files Access ([Manifest.permission.MANAGE_EXTERNAL_STORAGE]). All Files
+ *   Access also reaches `Android/media/<pkg>` (unlike `Android/data`).
  */
 object Storage {
 
-    enum class Mode { FILE_LEGACY, FILE_MANAGE, SAF }
+    enum class Mode { FILE_LEGACY, FILE_MANAGE }
 
-    fun mode(): Mode = when {
-        Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q -> Mode.FILE_LEGACY
-        !BuildConfig.IS_PLAY -> Mode.FILE_MANAGE
-        else -> Mode.SAF
-    }
-
-    fun useFileApi(): Boolean = mode() != Mode.SAF
-
-    fun backend(): StorageBackend = if (useFileApi()) FileBackend else SafBackend
+    fun mode(): Mode = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q)
+        Mode.FILE_LEGACY
+    else
+        Mode.FILE_MANAGE
 
     /** Whether the access required by the current [mode] has been granted. */
     fun isReady(context: Context): Boolean = when (mode()) {
@@ -65,10 +57,5 @@ object Storage {
         Mode.FILE_MANAGE ->
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 Environment.isExternalStorageManager()
-
-        Mode.SAF ->
-            context.contentResolver.persistedUriPermissions.any {
-                it.isReadPermission && it.isWritePermission
-            }
     }
 }

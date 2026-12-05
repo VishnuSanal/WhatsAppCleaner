@@ -22,13 +22,13 @@ package com.vishnu.whatsappcleaner.model
 import java.io.Serializable
 
 /**
- * Represents a single file exposed through the Storage Access Framework.
+ * Represents a single WhatsApp media file on disk.
  *
- * [uri] is the string form of a SAF document Uri (built from the persisted tree). All file
- * operations (open, delete, thumbnail loading) go through this Uri.
+ * [path] is the file's absolute path. All file operations (open via FileProvider, delete, and
+ * Glide thumbnail loading, which takes paths directly) go through this path.
  */
 data class ListFile(
-    val uri: String,
+    val path: String,
     val name: String = "",
     val sizeBytes: Long = 0L,
     val dateModified: Long = 0L,

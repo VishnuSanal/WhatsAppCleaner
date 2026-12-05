@@ -21,7 +21,6 @@ package com.vishnu.whatsappcleaner.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -29,21 +28,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
-import com.vishnu.whatsappcleaner.R
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun PermissionScreen(
     isAccessGranted: Boolean,
-    showDirectoryHint: Boolean,
     requestAccess: () -> Unit
 ) {
     Scaffold(
@@ -70,10 +61,7 @@ fun PermissionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, start = 16.dp, end = 16.dp, bottom = 0.dp),
-                text = if (showDirectoryHint)
-                    "Please grant access to the WhatsApp directory as shown in the picture below. This is the only permission the app needs."
-                else
-                    "Please grant storage access so the app can find your WhatsApp media. This is the only permission the app needs.",
+                text = "Please grant storage access so the app can find your WhatsApp media. This is the only permission the app needs.",
                 textAlign = TextAlign.Justify,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -95,20 +83,6 @@ fun PermissionScreen(
                     requestAccess()
                 },
             )
-
-            if (!isAccessGranted && showDirectoryHint)
-                GlideImage(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .fillMaxWidth()
-                        .fillMaxHeight(),
-                    model = R.drawable.permission_hint,
-                    contentScale = ContentScale.Inside,
-                    loading = placeholder(R.drawable.image),
-                    failure = placeholder(R.drawable.error),
-                    contentDescription = "permission hint"
-                )
         }
     }
 }

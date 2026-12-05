@@ -33,17 +33,13 @@ import java.io.File
 /** Hands a file off to whichever app can view it. */
 fun openFile(context: Context, listFile: ListFile) {
     try {
-        // SAF entries are already content:// Uris; File-API entries are absolute paths that must be
-        // shared through FileProvider (a raw file:// Uri would throw FileUriExposedException).
-        val uri = if (listFile.uri.startsWith("content://")) {
-            listFile.uri.toUri()
-        } else {
-            FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                File(listFile.uri)
-            )
-        }
+        // Entries carry absolute paths, which must be shared through FileProvider (a raw file://
+        // Uri would throw FileUriExposedException).
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            File(listFile.path)
+        )
         val intent = Intent(Intent.ACTION_VIEW).apply {
             if (listFile.mimeType.isNotEmpty()) setDataAndType(uri, listFile.mimeType)
             else data = uri
@@ -68,9 +64,9 @@ fun openFile(context: Context, listFile: ListFile) {
 }
 
 /**
- * Opens a web link in the user's browser (or whichever app handles it, e.g. Telegram, Play Store).
- * The app declares no INTERNET permission; every link is handed off to an external handler, so a
- * missing handler is the only failure mode we guard against.
+ * Opens a web link in the user's browser (or whichever app handles it, e.g. Telegram, F-Droid's
+ * client). The app declares no INTERNET permission; every link is handed off to an external
+ * handler, so a missing handler is the only failure mode we guard against.
  */
 fun openUrl(context: Context, url: String) {
     try {
@@ -82,14 +78,14 @@ fun openUrl(context: Context, url: String) {
     }
 }
 
-/** Fires the system share sheet with a pre-filled message pointing at the Play Store listing. */
+/** Fires the system share sheet with a pre-filled message pointing at the F-Droid listing. */
 fun shareApp(context: Context) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject))
         putExtra(
             Intent.EXTRA_TEXT,
-            context.getString(R.string.share_text, Constants.ABOUT_URL_PLAY_STORE)
+            context.getString(R.string.share_text, Constants.ABOUT_URL_FDROID)
         )
     }
     try {

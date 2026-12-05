@@ -8,25 +8,23 @@
     27      8.1                          *
     28      9                            *
     29      10                           *
-                                                        File    SAF
     30      11                           *
     31      12                           *
     32      12                           *
     33      13                           *
     34      14                           *
-    35      15                           R                *      *
+    35      15                           R                *
     36      16                           *
-    37      17                           E                *      *
+    37      17                           E                *
 -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        API <= 29 uses the direct File API (fast) for all build variants; legacy external
-        storage opts API 29 out of scoped storage so the File API can reach
-        Android/media/com.whatsapp. On API >= 30 the release/debug builds keep using the File API
-        via All Files Access (declared only in those source sets); the Play build falls back to SAF.
+        The app uses the direct File API on every API level: API <= 29 via the legacy read/write
+        storage permissions (legacy external storage opts API 29 out of scoped storage), and
+        API >= 30 via All Files Access, which also reaches Android/media/com.whatsapp.
     -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -34,6 +32,9 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="AllFilesAccessPolicy,ScopedStorage" />
 
     <application
         android:allowBackup="true"

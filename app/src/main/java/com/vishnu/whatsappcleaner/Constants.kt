@@ -20,8 +20,6 @@
 package com.vishnu.whatsappcleaner
 
 object Constants {
-    const val WHATSAPP_HOME_URI = "whatsapp_home_uri"
-
     const val SCREEN_PERMISSION = "permission"
     const val SCREEN_HOME = "home"
     const val SCREEN_DETAILS = "details"
@@ -32,7 +30,7 @@ object Constants {
     const val ABOUT_URL_RELEASES = "https://github.com/VishnuSanal/WhatsAppCleaner/releases"
     const val ABOUT_URL_TELEGRAM = "https://t.me/QuotesStatusCreator"
     const val ABOUT_URL_BUYMEACOFFEE = "https://www.buymeacoffee.com/VishnuSanal"
-    const val ABOUT_URL_PLAY_STORE = "https://play.google.com/store/apps/details?id=com.vishnu.whatsappcleaner.play"
+    const val ABOUT_URL_FDROID = "https://f-droid.org/packages/com.vishnu.whatsappcleaner"
     const val ABOUT_URL_LICENSE = "https://www.gnu.org/licenses/gpl-3.0.html"
 
     const val DETAILS_LIST_ITEM = "details_list_item"

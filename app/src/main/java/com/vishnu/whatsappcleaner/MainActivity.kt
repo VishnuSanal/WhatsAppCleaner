@@ -20,11 +20,7 @@
 package com.vishnu.whatsappcleaner
 
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.os.Build.VERSION_CODES
 import android.os.Bundle
-import android.provider.DocumentsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -59,31 +55,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val resultLauncher =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                val treeUri = result.data?.data
-                if (result.resultCode == RESULT_OK && treeUri != null) {
-                    if (hasMediaFolder(treeUri)) {
-                        contentResolver.takePersistableUriPermission(
-                            treeUri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        )
-
-                        viewModel.saveHomeUri(treeUri.toString())
-                        restartActivity()
-                    } else {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Wrong directory selected, please select the WhatsApp directory...",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } else {
-                    Toast.makeText(this, "Please grant access...", Toast.LENGTH_SHORT).show()
-                }
-            }
-
-        // API >= 30, non-Play: All Files Access is granted from a system Settings screen.
+        // API >= 30: All Files Access is granted from a system Settings screen.
         val manageStorageLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                 if (Storage.isReady(this)) {
@@ -108,10 +80,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-        // Picks the right onboarding flow for the active storage backend (see Storage.mode()).
+        // Picks the onboarding flow for the storage mode (see Storage.mode()).
         val requestAccess = {
             when (Storage.mode()) {
-                Storage.Mode.SAF -> resultLauncher.launch(chooseDirectoryIntent())
                 Storage.Mode.FILE_MANAGE -> requestAllFilesAccess(manageStorageLauncher)
                 Storage.Mode.FILE_LEGACY ->
                     storagePermissionLauncher.launch(
@@ -172,7 +143,6 @@ class MainActivity : ComponentActivity() {
                     ) {
                         PermissionScreen(
                             isAccessGranted = Storage.isReady(this@MainActivity),
-                            showDirectoryHint = Storage.mode() == Storage.Mode.SAF,
                             requestAccess = requestAccess,
                         )
                     }
@@ -272,43 +242,6 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Verifies the user picked an actual WhatsApp directory by checking for a "Media" child.
-     * Works for both the legacy "/WhatsApp" tree and the scoped
-     * "/Android/media/com.whatsapp/WhatsApp" tree, since neither requires raw file access.
-     */
-    private fun hasMediaFolder(treeUri: Uri): Boolean = try {
-        val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
-        val mediaUri =
-            DocumentsContract.buildDocumentUriUsingTree(treeUri, "$rootDocId/Media")
-        contentResolver.query(
-            mediaUri,
-            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
-            null,
-            null,
-            null
-        )?.use { it.moveToFirst() } ?: false
-    } catch (e: Exception) {
-        false
-    }
-
-    /** SAF tree picker intent, pre-pointed at the scoped WhatsApp directory. */
-    private fun chooseDirectoryIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-        addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-        )
-        if (Build.VERSION.SDK_INT >= VERSION_CODES.O)
-            putExtra(
-                DocumentsContract.EXTRA_INITIAL_URI,
-                DocumentsContract.buildDocumentUri(
-                    EXTERNAL_STORAGE_AUTHORITY,
-                    "primary:Android/media/com.whatsapp/WhatsApp"
-                )
-            )
-    }
-
-    /**
      * Opens the All Files Access settings screen for this app, falling back to the global list if
      * the per-app screen is unavailable on the device.
      */
@@ -332,10 +265,5 @@ class MainActivity : ComponentActivity() {
         val intent = intent
         finish()
         startActivity(intent)
-    }
-
-    companion object {
-        private const val EXTERNAL_STORAGE_AUTHORITY =
-            "com.android.externalstorage.documents"
     }
 }

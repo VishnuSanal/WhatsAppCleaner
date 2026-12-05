@@ -151,7 +151,7 @@ private fun Thumbnail(
 ) {
     GlideImage(
         modifier = modifier,
-        model = listFile.uri,
+        model = listFile.path,
         contentScale = ContentScale.Crop,
         loading = placeholder(R.drawable.image),
         failure = placeholder(R.drawable.error),

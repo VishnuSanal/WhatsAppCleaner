@@ -139,13 +139,6 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
         }
     }
 
-    fun saveHomeUri(homePath: String) {
-        Log.i(TAG, "saveHomeUri: $homePath")
-        viewModelScope.launch(Dispatchers.Default) {
-            storeData.set(Constants.WHATSAPP_HOME_URI, homePath)
-        }
-    }
-
     fun getDirectoryList() {
         Log.i(TAG, "getDirectoryList() called")
 
@@ -261,7 +254,7 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
 
         targets.forEach { (target, path) ->
             launch(Dispatchers.Default) {
-                // Voice Notes can take tens of seconds over SAF; stream partials so the list fills
+                // Voice/Video Notes hold thousands of files; stream partials so the list fills
                 // in as the walk progresses. The isActive guards drop any write from a walk that
                 // was canceled while still winding down.
                 try {
@@ -272,8 +265,9 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // One tab failing (e.g. a SAF error) must not sink the others; log and let this
-                    // tab settle to whatever partial results it managed.
+                    // One tab failing (e.g. a file deleted outside the app mid-walk) must not sink
+                    // the others; log and let this tab settle to whatever partial results it
+                    // managed.
                     Log.e(TAG, "loadFiles: failed to walk $path", e)
                 } finally {
                     if (isActive) _loadingTargets.update { it - target }

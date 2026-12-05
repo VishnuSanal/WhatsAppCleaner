@@ -113,10 +113,10 @@ fun AboutScreen(navController: NavHostController) {
 
             LinkGroup(
                 AboutLink(
-                    icon = R.drawable.ic_star,
-                    title = stringResource(R.string.rate_title),
-                    subtitle = stringResource(R.string.rate_subtitle),
-                    onClick = { openUrl(context, Constants.ABOUT_URL_PLAY_STORE) }
+                    icon = R.drawable.ic_download,
+                    title = stringResource(R.string.fdroid_title),
+                    subtitle = stringResource(R.string.fdroid_subtitle),
+                    onClick = { openUrl(context, Constants.ABOUT_URL_FDROID) }
                 ),
                 AboutLink(
                     icon = R.drawable.ic_share,

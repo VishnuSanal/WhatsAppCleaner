@@ -34,9 +34,9 @@ data class ListDirectory(
         private const val serialVersionUID: Long = -5435756175248173106L
 
         /**
-         * Returns the WhatsApp media folders as paths relative to the selected WhatsApp tree
-         * root (e.g. "Media/WhatsApp Images"). The repository resolves these against the
-         * persisted SAF tree Uri.
+         * Returns the WhatsApp media folders as paths relative to the WhatsApp directory root
+         * (e.g. "Media/WhatsApp Images"); the repository resolves them against the auto-detected
+         * WhatsApp location.
          *
          * [pathPrefix] is normally empty; it is only used to inject the loading-indication
          * sentinel so shimmer placeholders can be detected in the UI.
