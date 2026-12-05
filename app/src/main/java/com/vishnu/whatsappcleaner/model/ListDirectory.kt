@@ -35,8 +35,8 @@ data class ListDirectory(
 
         /**
          * Returns the WhatsApp media folders as paths relative to the WhatsApp directory root
-         * (e.g. "Media/WhatsApp Images"); the repository resolves them against the auto-detected
-         * WhatsApp location.
+         * (e.g. "Media/WhatsApp Images"); the repository resolves them against the user-picked
+         * WhatsApp directory.
          *
          * [pathPrefix] is normally empty; it is only used to inject the loading-indication
          * sentinel so shimmer placeholders can be detected in the UI.

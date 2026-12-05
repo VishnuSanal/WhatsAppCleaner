@@ -20,6 +20,9 @@
 package com.vishnu.whatsappcleaner
 
 object Constants {
+
+    const val WHATSAPP_HOME_PATH = "whatsapp_home_path"
+
     const val SCREEN_PERMISSION = "permission"
     const val SCREEN_HOME = "home"
     const val SCREEN_DETAILS = "details"
@@ -92,4 +95,6 @@ object Constants {
         "wav",
         "ogg",
     )
+
+    const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 }

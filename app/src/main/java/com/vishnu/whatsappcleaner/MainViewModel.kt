@@ -139,6 +139,21 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
         }
     }
 
+    /**
+     * Persists [homePath], the absolute path of the user-picked WhatsApp directory, and updates
+     * the in-memory cache. [onSaved] runs on the main thread once the write has completed — the
+     * caller restarts the activity there so the new folder takes effect cleanly (restarting
+     * while the write is still in flight would cancel it and lose the pick).
+     */
+    fun saveHomePath(homePath: String, onSaved: () -> Unit) {
+        Log.i(TAG, "saveHomePath: $homePath")
+        viewModelScope.launch {
+            storeData.set(Constants.WHATSAPP_HOME_PATH, homePath)
+            FileRepository.homePath = homePath
+            onSaved()
+        }
+    }
+
     fun getDirectoryList() {
         Log.i(TAG, "getDirectoryList() called")
 

@@ -47,5 +47,6 @@
 
     <string name="cd_about">About</string>
     <string name="cd_back">Back</string>
+    <string name="cd_choose_whatsapp_folder">Choose WhatsApp folder</string>
     <string name="cd_open_external">Opens externally</string>
 </resources>

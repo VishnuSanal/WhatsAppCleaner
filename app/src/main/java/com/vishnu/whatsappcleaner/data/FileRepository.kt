@@ -20,7 +20,6 @@
 package com.vishnu.whatsappcleaner.data
 
 import android.content.Context
-import android.os.Environment
 import android.text.format.Formatter.formatFileSize
 import android.util.Log
 import android.webkit.MimeTypeMap
@@ -35,22 +34,26 @@ import kotlin.coroutines.coroutineContext
  * external storage below API 30, All Files Access from API 30 up).
  *
  * Callers address folders by a path relative to the WhatsApp directory root (e.g.
- * "Media/WhatsApp Images"), resolved against the auto-detected WhatsApp location. Files are
- * addressed by absolute path; [ListFile.path] holds that path (Glide loads paths directly, and
- * openFile wraps it with FileProvider for ACTION_VIEW).
+ * "Media/WhatsApp Images") — always [homePath], the directory the user picked during setup (the
+ * plain WhatsApp location, WhatsApp Business, a folder on an SD card, ...). Files are addressed
+ * by absolute path; [ListFile.path] holds that path (Glide loads paths directly, and openFile
+ * wraps it with FileProvider for ACTION_VIEW).
  */
 object FileRepository {
 
     // emit a snapshot to the UI roughly every this-many newly discovered files
     private const val PROGRESS_BATCH = 500
 
-    /** Modern scoped location first, then the pre-scoped legacy location for ancient installs. */
-    private fun whatsAppRoot(): File? {
-        val ext = Environment.getExternalStorageDirectory()
-        File(ext, "Android/media/com.whatsapp/WhatsApp").let { if (it.isDirectory) return it }
-        File(ext, "WhatsApp").let { if (it.isDirectory) return it }
-        return null
-    }
+    /**
+     * Absolute path of the user-picked WhatsApp directory, cached from DataStore
+     * ([Constants.WHATSAPP_HOME_PATH]) so the synchronous lookups below never need a suspend
+     * read. Loaded once at startup (see [MainActivity]) and re-set on every pick.
+     */
+    @Volatile
+    var homePath: String? = null
+
+    /** The user-picked directory; null until setup is done, or if the folder has vanished. */
+    private fun whatsAppRoot(): File? = homePath?.let { home -> File(home).takeIf { it.isDirectory } }
 
     private fun resolve(relativePath: String): File? {
         val root = whatsAppRoot() ?: return null
@@ -66,7 +69,12 @@ object FileRepository {
         if (!dir.exists()) return 0L
 
         var total = 0L
-        dir.walkTopDown().forEach { if (it.isFile && it.name != ".nomedia") total += it.length() }
+        dir.walkTopDown().forEach {
+            // Bail out promptly if the caller's scope was canceled (e.g. the activity restarted
+            // mid-walk); the blocking walk itself would otherwise run to completion.
+            coroutineContext.ensureActive()
+            if (it.isFile && it.name != ".nomedia") total += it.length()
+        }
         return total
     }
 

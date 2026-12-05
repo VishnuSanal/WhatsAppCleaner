@@ -60,7 +60,11 @@ import com.vishnu.whatsappcleaner.ui.components.bannerMessage
 import com.vishnu.whatsappcleaner.ui.components.sizeBannerText
 
 @Composable
-fun HomeScreen(navController: NavHostController, viewModel: MainViewModel) {
+fun HomeScreen(
+    navController: NavHostController,
+    viewModel: MainViewModel,
+    chooseDirectory: () -> Unit
+) {
     val directoryItem: State<ViewState<Pair<String, List<ListDirectory>>>> =
         viewModel.directoryItem.collectAsState()
 
@@ -75,7 +79,11 @@ fun HomeScreen(navController: NavHostController, viewModel: MainViewModel) {
     Scaffold(
         modifier = Modifier.background(MaterialTheme.colorScheme.background),
         topBar = {
-            HomeTopBar(modifier = Modifier, navController = navController)
+            HomeTopBar(
+                modifier = Modifier,
+                navController = navController,
+                chooseDirectory = chooseDirectory
+            )
         }
     ) { contentPadding ->
         Column(
@@ -159,7 +167,11 @@ fun ListSizeHeader(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeTopBar(modifier: Modifier = Modifier, navController: NavHostController) {
+fun HomeTopBar(
+    modifier: Modifier = Modifier,
+    navController: NavHostController,
+    chooseDirectory: () -> Unit
+) {
     TopAppBar(
         modifier = modifier,
         title = {
@@ -169,6 +181,12 @@ fun HomeTopBar(modifier: Modifier = Modifier, navController: NavHostController) 
             )
         },
         actions = {
+            IconButton(onClick = chooseDirectory) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_folder),
+                    contentDescription = stringResource(R.string.cd_choose_whatsapp_folder)
+                )
+            }
             IconButton(onClick = { navController.navigate(Constants.SCREEN_ABOUT) }) {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_info),
