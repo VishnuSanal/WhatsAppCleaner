@@ -51,8 +51,8 @@ import com.vishnu.whatsappcleaner.BuildConfig
 import com.vishnu.whatsappcleaner.Constants
 import com.vishnu.whatsappcleaner.MainViewModel
 import com.vishnu.whatsappcleaner.R
-import com.vishnu.whatsappcleaner.ViewState
 import com.vishnu.whatsappcleaner.model.ListDirectory
+import com.vishnu.whatsappcleaner.model.ViewState
 import com.vishnu.whatsappcleaner.ui.components.Banner
 import com.vishnu.whatsappcleaner.ui.components.SingleCard
 import com.vishnu.whatsappcleaner.ui.components.Title
@@ -94,8 +94,8 @@ fun HomeScreen(
             val modifier = if (directoryItem.value is ViewState.Success) Modifier
             else Modifier.shimmer()
 
-            when (directoryItem.value) {
-                is ViewState.Success -> {
+            when (val directoryState = directoryItem.value) {
+                is ViewState.Success<Pair<String, List<ListDirectory>>> -> {
                     LazyColumn(
                         Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -107,7 +107,7 @@ fun HomeScreen(
                                 isSizeLoading
                             )
                         }
-                        items((directoryItem.value as ViewState.Success<Pair<String, List<ListDirectory>>>).data.second) {
+                        items(directoryState.data.second) {
                             SingleCard(it, navController)
                         }
                     }
@@ -124,7 +124,7 @@ fun HomeScreen(
                             isSizeLoading
                         )
                     }
-                    items((directoryItem.value as ViewState.Loading).loadingList) {
+                    items(directoryState.loadingList) {
                         SingleCard(it, navController, isPlaceholder = true)
                     }
                 }
@@ -134,7 +134,7 @@ fun HomeScreen(
                         .fillMaxSize()
                         .align(Alignment.CenterHorizontally)
                         .padding(16.dp),
-                    text = "Error loading directory list\n${(directoryItem.value as ViewState.Error).message}",
+                    text = "Error loading directory list\n${directoryState.message}",
                     style = MaterialTheme.typography.labelSmall,
                 )
             }

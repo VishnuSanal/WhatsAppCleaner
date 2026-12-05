@@ -100,11 +100,11 @@ import androidx.navigation.NavHostController
 import com.vishnu.whatsappcleaner.Constants
 import com.vishnu.whatsappcleaner.MainViewModel
 import com.vishnu.whatsappcleaner.R
-import com.vishnu.whatsappcleaner.SortBy
-import com.vishnu.whatsappcleaner.Target
-import com.vishnu.whatsappcleaner.ViewState
 import com.vishnu.whatsappcleaner.model.ListDirectory
 import com.vishnu.whatsappcleaner.model.ListFile
+import com.vishnu.whatsappcleaner.model.SortBy
+import com.vishnu.whatsappcleaner.model.Target
+import com.vishnu.whatsappcleaner.model.ViewState
 import com.vishnu.whatsappcleaner.ui.components.Banner
 import com.vishnu.whatsappcleaner.ui.components.CleanUpButton
 import com.vishnu.whatsappcleaner.ui.components.CleanupConfirmationDialog

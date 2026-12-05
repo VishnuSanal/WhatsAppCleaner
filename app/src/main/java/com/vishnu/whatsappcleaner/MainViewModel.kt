@@ -22,16 +22,18 @@ package com.vishnu.whatsappcleaner
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vishnu.whatsappcleaner.Constants.CALCULATING
 import com.vishnu.whatsappcleaner.Constants.TAG
 import com.vishnu.whatsappcleaner.data.FileRepository
 import com.vishnu.whatsappcleaner.data.Storage
 import com.vishnu.whatsappcleaner.data.StoreData
+import com.vishnu.whatsappcleaner.model.FileFilter
 import com.vishnu.whatsappcleaner.model.ListDirectory
 import com.vishnu.whatsappcleaner.model.ListFile
+import com.vishnu.whatsappcleaner.model.SortBy
+import com.vishnu.whatsappcleaner.model.Target
+import com.vishnu.whatsappcleaner.model.ViewState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,7 +81,7 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
     // instantly whenever the raw files stream in or the filter changes, without touching disk.
     val files: StateFlow<Map<Target, List<ListFile>>> =
         combine(rawFiles, _filter) { raw, filter ->
-            raw.mapValues { (_, list) -> sortAndFilter(list, filter) }
+            raw.mapValues { (_, list) -> filter.apply(list) }
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -129,10 +131,15 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
     init {
         getDirectoryList()
 
-        // A single pipeline owns file loading. Whenever the active directory or the reload signal
-        // changes, collectLatest cancels the previous walk — which covers both navigating away
-        // (directory set to null) and reloading after a delete — and starts a fresh one. This
-        // replaces the hand-rolled per-tab job tracking and the boolean reload toggle.
+        observeActiveDirectory()
+    }
+
+    /**
+     * A single pipeline owns file loading. Whenever the active directory or the reload signal
+     * changes, collectLatest cancels the previous walk — which covers both navigating away
+     * (directory set to null) and reloading after a delete — and starts a fresh one.
+     */
+    private fun observeActiveDirectory() {
         viewModelScope.launch {
             combine(activeDirectory, reloadSignal) { directory, _ -> directory }
                 .collectLatest { directory ->
@@ -182,23 +189,33 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
                 return@launch
             }
 
-            // Probe the flavor before listing: the folder names the walk resolves depend on it.
-            isBusinessRoot = FileRepository.isBusinessRoot()
+            try {
+                // Probe the flavor before listing: the folder names the walk resolves depend on
+                // it.
+                isBusinessRoot = FileRepository.isBusinessRoot()
 
-            directorySizeBytes.clear()
-            publishDirectoryItem()
-
-            // Compute cheap folders first so most sizes appear within ~1s
-            val base = ListDirectory.getDirectoryList(isBusinessRoot)
-            val order = base.indices.sortedBy { directorySizeWeight(base[it].path) }
-
-            for (index in order) {
-                val path = base[index].path
-                directorySizeBytes[path] = FileRepository.folderSize(application, path)
+                directorySizeBytes.clear()
                 publishDirectoryItem()
-            }
 
-            _isTotalSizeLoading.value = false
+                // Compute cheap folders first so most sizes appear within ~1s
+                val base = ListDirectory.getDirectoryList(isBusinessRoot)
+                val order = base.indices.sortedBy { directorySizeWeight(base[it].path) }
+
+                for (index in order) {
+                    val path = base[index].path
+                    directorySizeBytes[path] = FileRepository.folderSize(application, path)
+                    publishDirectoryItem()
+                }
+
+                _isTotalSizeLoading.value = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Surfaces a failed walk instead of shimmering placeholders forever
+                Log.e(TAG, "getDirectoryList: size walk failed", e)
+                _directoryItem.value = ViewState.Error(e.message ?: "Unknown error")
+                _isTotalSizeLoading.value = false
+            }
         }
     }
 
@@ -311,24 +328,6 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
         rawFiles.update { it + (target to list) }
     }
 
-    private fun sortAndFilter(source: List<ListFile>, filter: FileFilter): List<ListFile> {
-        val baseComparator: Comparator<ListFile> = when (filter.sortBy) {
-            SortBy.NAME -> compareBy { it.name }
-            SortBy.SIZE -> compareBy { it.sizeBytes }
-            SortBy.DATE -> compareBy { it.dateModified }
-        }
-        val comparator = if (filter.descending) baseComparator.reversed() else baseComparator
-
-        val start = filter.startDate
-        val end = filter.endDate
-        val filtered =
-            if (filter.sortBy == SortBy.DATE && start != null && end != null)
-                source.filter { it.dateModified > start && it.dateModified < end }
-            else source
-
-        return filtered.sortedWith(comparator)
-    }
-
     fun delete(directory: ListDirectory, fileList: List<ListFile>) {
         Log.i(TAG, "delete() called with: fileList = $fileList")
 
@@ -356,42 +355,5 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
         directorySizeBytes[path] = FileRepository.folderSize(application, path)
 
         publishDirectoryItem()
-    }
-}
-
-sealed class Target {
-    data object Received : Target()
-    data object Sent : Target()
-    data object Private : Target()
-}
-
-/** What the file list is sorted by; [label] is the user-facing name shown in the sort dialog. */
-enum class SortBy(val label: String) {
-    DATE("Date"),
-    SIZE("Size"),
-    NAME("Name"),
-}
-
-/** The sort + date-range filter applied to the walked files before they reach the UI. */
-data class FileFilter(
-    val sortBy: SortBy = SortBy.DATE,
-    val descending: Boolean = true,
-    val startDate: Long? = null,
-    val endDate: Long? = null,
-)
-
-sealed class ViewState<out T> {
-    data class Loading(val loadingList: List<ListDirectory>) : ViewState<Nothing>()
-    data class Success<T>(val data: T) : ViewState<T>()
-    data class Error(val message: String) : ViewState<Nothing>()
-}
-
-class MainViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return MainViewModel(application) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
