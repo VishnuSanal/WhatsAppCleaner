@@ -61,6 +61,19 @@ object FileRepository {
         return if (rel.isEmpty()) root else File(root, rel)
     }
 
+    /**
+     * Whether the picked directory is a WhatsApp Business one, i.e. its Media subfolders are
+     * named "WhatsApp Business Images", ... rather than "WhatsApp Images".
+     * Probed from the Media children rather than the directory's own name — the names under
+     * Media are what [resolve] actually depends on, and probing keeps any picked folder
+     * layout working.
+     */
+    fun isBusinessRoot(): Boolean {
+        val media = whatsAppRoot()?.let { File(it, "Media") } ?: return false
+        val children = media.listFiles() ?: return false
+        return children.any { it.isDirectory && it.name.startsWith("WhatsApp Business ") }
+    }
+
     fun formatSize(context: Context, bytes: Long): String = formatFileSize(context, bytes)
 
     /** Totals the recursive size (in bytes) of the folder at [relativePath]. */
@@ -95,8 +108,8 @@ object FileRepository {
         val dir = resolve(relativePath) ?: return list
 
         // Voice Notes / Video Notes are nested one level deep (per-chat folders); flatten them.
-        val recursive = relativePath.contains("WhatsApp Voice Notes") ||
-            relativePath.contains("WhatsApp Video Notes")
+        val recursive = relativePath.contains("Voice Notes") ||
+            relativePath.contains("Video Notes")
 
         var lastEmittedAt = 0
 

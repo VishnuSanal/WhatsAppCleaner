@@ -38,31 +38,37 @@ data class ListDirectory(
          * (e.g. "Media/WhatsApp Images"); the repository resolves them against the user-picked
          * WhatsApp directory.
          *
+         * [business] selects the flavor's folder names: regular WhatsApp prefixes them with
+         * "WhatsApp " ("Media/WhatsApp Images", ...), WhatsApp Business with "WhatsApp Business "
+         * ("Media/WhatsApp Business Images", ...). ".Statuses" and "WallPaper" are the same in
+         * both flavors.
+         *
          * [pathPrefix] is normally empty; it is only used to inject the loading-indication
          * sentinel so shimmer placeholders can be detected in the UI.
          */
-        fun getDirectoryList(pathPrefix: String): List<ListDirectory> {
+        fun getDirectoryList(pathPrefix: String, business: Boolean = false): List<ListDirectory> {
             val prefix = if (pathPrefix.isEmpty()) "" else "$pathPrefix/"
+            val flavor = if (business) "WhatsApp Business " else "WhatsApp "
             return listOf(
                 ListDirectory(
                     "Images",
-                    "${prefix}Media/WhatsApp Images",
+                    "${prefix}Media/${flavor}Images",
                     R.drawable.image
                 ),
                 ListDirectory(
                     "Videos",
-                    "${prefix}Media/WhatsApp Video",
+                    "${prefix}Media/${flavor}Video",
                     R.drawable.video
                 ),
                 ListDirectory(
                     "Documents",
-                    "${prefix}Media/WhatsApp Documents",
+                    "${prefix}Media/${flavor}Documents",
                     R.drawable.document
                 ),
 
                 ListDirectory(
                     "Audios",
-                    "${prefix}Media/WhatsApp Audio",
+                    "${prefix}Media/${flavor}Audio",
                     R.drawable.audio
                 ),
                 ListDirectory(
@@ -75,14 +81,14 @@ data class ListDirectory(
 
                 ListDirectory(
                     "Voice Notes",
-                    "${prefix}Media/WhatsApp Voice Notes",
+                    "${prefix}Media/${flavor}Voice Notes",
                     R.drawable.voice,
                     false,
                     false
                 ),
                 ListDirectory(
                     "Video Notes",
-                    "${prefix}Media/WhatsApp Video Notes",
+                    "${prefix}Media/${flavor}Video Notes",
                     R.drawable.video_notes,
                     false,
                     false
@@ -90,7 +96,7 @@ data class ListDirectory(
 
                 ListDirectory(
                     "GIFs",
-                    "${prefix}Media/WhatsApp Animated Gifs",
+                    "${prefix}Media/${flavor}Animated Gifs",
                     R.drawable.gif
                 ),
                 ListDirectory(
@@ -102,14 +108,14 @@ data class ListDirectory(
                 ),
                 ListDirectory(
                     "Stickers",
-                    "${prefix}Media/WhatsApp Stickers",
+                    "${prefix}Media/${flavor}Stickers",
                     R.drawable.sticker,
                     false,
                     false
                 ),
                 ListDirectory(
                     "Profile Photos",
-                    "${prefix}Media/WhatsApp Profile Photos",
+                    "${prefix}Media/${flavor}Profile Photos",
                     R.drawable.profile,
                     false,
                     false

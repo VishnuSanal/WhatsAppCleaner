@@ -98,6 +98,13 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
     // from. Lets a folder be re-measured after a deletion without re-walking every folder.
     private val directorySizeBytes = mutableMapOf<String, Long>()
 
+    // The picked root's flavor, probed from disk at the start of each size walk (see
+    // [FileRepository.isBusinessRoot]) — it decides the media folder names (see
+    // [ListDirectory.getDirectoryList]). @Volatile: set on the walk's dispatcher, read by the
+    // deletion re-measure on Dispatchers.IO.
+    @Volatile
+    private var isBusinessRoot = false
+
     // View preference
 
     val isGridView: StateFlow<Boolean> =
@@ -169,11 +176,14 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
                 return@launch
             }
 
+            // Probe the flavor before listing: the folder names the walk resolves depend on it.
+            isBusinessRoot = FileRepository.isBusinessRoot()
+
             directorySizeBytes.clear()
             publishDirectoryItem()
 
             // Compute cheap folders first so most sizes appear within ~1s
-            val base = ListDirectory.getDirectoryList("")
+            val base = ListDirectory.getDirectoryList("", isBusinessRoot)
             val order = base.indices.sortedBy { directorySizeWeight(base[it].path) }
 
             for (index in order) {
@@ -192,7 +202,7 @@ class MainViewModel(private val application: Application) : AndroidViewModel(app
      * shows the running total of everything measured so far.
      */
     private fun publishDirectoryItem() {
-        val items = ListDirectory.getDirectoryList("").map { directory ->
+        val items = ListDirectory.getDirectoryList("", isBusinessRoot).map { directory ->
             val bytes = directorySizeBytes[directory.path]
             directory.copy(
                 size = if (bytes == null) CALCULATING
