@@ -21,10 +21,10 @@ package com.vishnu.whatsappcleaner.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -76,17 +76,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -175,15 +178,68 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
         List(3) { LazyListState() }
     }
 
-    val showHeader by remember {
-        derivedStateOf {
-            if (isGridView) {
-                val state = gridStates[pagerState.currentPage]
-                state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0
+    var bannerHeightPx by remember { mutableIntStateOf(0) }
+    val collapseMarginPx = with(LocalDensity.current) { 24.dp.roundToPx() }
+    var showHeader by remember { mutableStateOf(true) }
+
+    LaunchedEffect(pagerState, isGridView) {
+        snapshotFlow {
+            val page = pagerState.currentPage
+            val currentBannerHeightPx = bannerHeightPx
+            val snapshot = if (files[targetForPage(page)].isNullOrEmpty()) {
+                HeaderScrollSnapshot(
+                    isAtTop = true,
+                    viewportHeightPx = 0,
+                    estimatedContentHeightPx = 0
+                )
+            } else if (isGridView) {
+                val state = gridStates[page]
+                val layoutInfo = state.layoutInfo
+                val viewportHeightPx = (
+                    layoutInfo.viewportEndOffset -
+                        layoutInfo.viewportStartOffset -
+                        layoutInfo.beforeContentPadding -
+                        layoutInfo.afterContentPadding
+                    ).coerceAtLeast(0)
+                HeaderScrollSnapshot(
+                    isAtTop = state.firstVisibleItemIndex == 0 &&
+                        state.firstVisibleItemScrollOffset == 0,
+                    viewportHeightPx = viewportHeightPx,
+                    estimatedContentHeightPx = estimateGridContentHeight(
+                        totalItemsCount = layoutInfo.totalItemsCount,
+                        columns = Constants.DETAILS_GRID_COLUMN_COUNT,
+                        visibleItemHeights = layoutInfo.visibleItemsInfo.map { it.size.height },
+                        mainAxisItemSpacing = layoutInfo.mainAxisItemSpacing
+                    )
+                )
             } else {
-                val state = listStates[pagerState.currentPage]
-                state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0
+                val state = listStates[page]
+                val layoutInfo = state.layoutInfo
+                val viewportHeightPx = (
+                    layoutInfo.viewportEndOffset -
+                        layoutInfo.viewportStartOffset -
+                        layoutInfo.beforeContentPadding -
+                        layoutInfo.afterContentPadding
+                    ).coerceAtLeast(0)
+                HeaderScrollSnapshot(
+                    isAtTop = state.firstVisibleItemIndex == 0 &&
+                        state.firstVisibleItemScrollOffset == 0,
+                    viewportHeightPx = viewportHeightPx,
+                    estimatedContentHeightPx = estimateListContentHeight(
+                        totalItemsCount = layoutInfo.totalItemsCount,
+                        visibleItemSizes = layoutInfo.visibleItemsInfo.map { it.size },
+                        mainAxisItemSpacing = layoutInfo.mainAxisItemSpacing
+                    )
+                )
             }
+            snapshot to currentBannerHeightPx
+        }.collect { (snapshot, measuredBannerHeightPx) ->
+            showHeader = nextHeaderVisibility(
+                currentlyVisible = showHeader,
+                snapshot = snapshot,
+                bannerHeightPx = measuredBannerHeightPx,
+                collapseMarginPx = collapseMarginPx
+            )
         }
     }
 
@@ -241,17 +297,16 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
             AnimatedVisibility(
                 visible = showHeader,
                 enter = fadeIn(animationSpec = tween(200)) +
-                    slideInVertically(
-                        animationSpec = tween(200),
-                        initialOffsetY = { it / 8 }
-                    ),
+                    expandVertically(animationSpec = tween(200)),
                 exit = fadeOut(animationSpec = tween(150)) +
-                    slideOutVertically(
-                        animationSpec = tween(150),
-                        targetOffsetY = { it / 8 }
-                    )
+                    shrinkVertically(animationSpec = tween(150))
             ) {
-                Banner(Modifier.padding(16.dp), sizeBannerText(directorySize))
+                Banner(
+                    modifier = Modifier
+                        .onSizeChanged { if (it.height > 0) bannerHeightPx = it.height }
+                        .padding(16.dp),
+                    text = sizeBannerText(directorySize)
+                )
             }
 
             if (listDirectory.hasSent || listDirectory.hasPrivate) {
@@ -663,4 +718,48 @@ fun SortDialog(
             }
         }
     }
+}
+
+internal data class HeaderScrollSnapshot(
+    val isAtTop: Boolean,
+    val viewportHeightPx: Int,
+    val estimatedContentHeightPx: Int
+)
+
+internal fun estimateListContentHeight(
+    totalItemsCount: Int,
+    visibleItemSizes: List<Int>,
+    mainAxisItemSpacing: Int
+): Int {
+    if (totalItemsCount <= 0 || visibleItemSizes.isEmpty()) return 0
+    val spacing = (totalItemsCount - 1) * mainAxisItemSpacing
+    if (visibleItemSizes.size >= totalItemsCount) {
+        return visibleItemSizes.take(totalItemsCount).sum() + spacing
+    }
+    val remainingItems = totalItemsCount - visibleItemSizes.size
+    return visibleItemSizes.sum() + remainingItems * visibleItemSizes.min() + spacing
+}
+
+internal fun estimateGridContentHeight(
+    totalItemsCount: Int,
+    columns: Int,
+    visibleItemHeights: List<Int>,
+    mainAxisItemSpacing: Int
+): Int {
+    if (totalItemsCount <= 0 || columns <= 0 || visibleItemHeights.isEmpty()) return 0
+    val totalRows = (totalItemsCount + columns - 1) / columns
+    return totalRows * visibleItemHeights.min() + (totalRows - 1) * mainAxisItemSpacing
+}
+
+internal fun nextHeaderVisibility(
+    currentlyVisible: Boolean,
+    snapshot: HeaderScrollSnapshot,
+    bannerHeightPx: Int,
+    collapseMarginPx: Int = 0
+): Boolean {
+    if (snapshot.isAtTop) return true
+    if (!currentlyVisible) return false
+    if (bannerHeightPx <= 0 || snapshot.viewportHeightPx <= 0) return true
+    return snapshot.estimatedContentHeightPx <=
+        snapshot.viewportHeightPx + bannerHeightPx + collapseMarginPx
 }
