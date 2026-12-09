@@ -53,3 +53,15 @@ data class FileFilter(
         return filtered.sortedWith(comparator)
     }
 }
+
+const val MILLIS_PER_DAY: Long = 24L * 60L * 60L * 1000L
+
+/**
+ * Returns the subset of [files] whose [ListFile.dateModified] is valid (> 0) and strictly older
+ * than [days] days before [nowMillis]. Preserves input order and returns the original instances.
+ */
+fun filesOlderThan(files: List<ListFile>, days: Int, nowMillis: Long): List<ListFile> {
+    if (days <= 0) return emptyList()
+    val cutoff = nowMillis - days.toLong() * MILLIS_PER_DAY
+    return files.filter { it.dateModified > 0L && it.dateModified < cutoff }
+}
