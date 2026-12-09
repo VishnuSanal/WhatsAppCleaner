@@ -19,6 +19,7 @@
 
 package com.vishnu.whatsappcleaner.ui
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -51,6 +52,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,9 +90,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,6 +110,7 @@ import com.vishnu.whatsappcleaner.model.ListFile
 import com.vishnu.whatsappcleaner.model.SortBy
 import com.vishnu.whatsappcleaner.model.Target
 import com.vishnu.whatsappcleaner.model.ViewState
+import com.vishnu.whatsappcleaner.model.filesOlderThan
 import com.vishnu.whatsappcleaner.ui.components.Banner
 import com.vishnu.whatsappcleaner.ui.components.CleanUpButton
 import com.vishnu.whatsappcleaner.ui.components.CleanupConfirmationDialog
@@ -145,6 +151,7 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
 
     var showConfirmationDialog by remember { mutableStateOf(false) }
     var showSortDialog by remember { mutableStateOf(false) }
+    var showOlderDialog by remember { mutableStateOf(false) }
     var isAllSelected by remember { mutableStateOf(false) }
 
     val tabs = listOf("Received", "Sent", "Private")
@@ -282,24 +289,39 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
                         .fillMaxSize()
                 ) {
                     if (list.isNotEmpty()) {
-                        IconButton(
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .padding(8.dp)
-                                .size(32.dp),
-                            onClick = {
-                                isAllSelected = !isAllSelected
-                                selectedItems.clear()
-                                if (isAllSelected)
-                                    selectedItems.addAll(list)
-                            }
+                        Row(
+                            modifier = Modifier.align(Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                modifier = Modifier.size(32.dp),
-                                painter = painterResource(id = if (isAllSelected) R.drawable.check_circle_filled else R.drawable.check_circle),
-                                tint = MaterialTheme.colorScheme.primary,
-                                contentDescription = "select all"
-                            )
+                            TextButton(
+                                modifier = Modifier.semantics {
+                                    contentDescription = "select older than"
+                                },
+                                onClick = { showOlderDialog = true }
+                            ) {
+                                Text(text = "Older")
+                            }
+
+                            IconButton(
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(32.dp),
+                                onClick = {
+                                    isAllSelected = !isAllSelected
+                                    selectedItems.clear()
+                                    if (isAllSelected)
+                                        selectedItems.addAll(list)
+                                }
+                            ) {
+                                Icon(
+                                    modifier = Modifier.size(32.dp),
+                                    painter = painterResource(
+                                        id = if (isAllSelected) R.drawable.check_circle_filled else R.drawable.check_circle
+                                    ),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    contentDescription = "select all"
+                                )
+                            }
                         }
                     }
 
@@ -394,6 +416,28 @@ fun DetailsScreen(navController: NavHostController, viewModel: MainViewModel) {
                     dateRangePickerState.selectedStartDateMillis,
                     dateRangePickerState.selectedEndDateMillis
                 )
+            }
+        )
+    }
+
+    if (showOlderDialog) {
+        OlderThanDialog(
+            onDismissRequest = {
+                showOlderDialog = false
+            },
+            onSelect = { days ->
+                val list = files[targetForPage(pagerState.currentPage)].orEmpty()
+                val matches = filesOlderThan(list, days, System.currentTimeMillis())
+                selectedItems.clear()
+                selectedItems.addAll(matches)
+                isAllSelected = matches.isNotEmpty() && matches.size == list.size
+                if (matches.isEmpty()) {
+                    Toast.makeText(
+                        navController.context,
+                        "No files older than $days days on this tab",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         )
     }
@@ -659,6 +703,114 @@ fun SortDialog(
                         fontWeight = FontWeight.Medium,
                         style = MaterialTheme.typography.bodyLarge
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OlderThanDialog(
+    onDismissRequest: () -> Unit,
+    onSelect: (Int) -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = true,
+            dismissOnBackPress = true,
+            decorFitsSystemWindows = true
+        ),
+    ) {
+        var daysInput by remember { mutableStateOf("365") }
+        val parsedDays = daysInput.toIntOrNull()?.takeIf { it in 1..36500 }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+                .padding(vertical = 64.dp, horizontal = 32.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .padding(16.dp),
+            ) {
+                Text(
+                    modifier = Modifier
+                        .wrapContentHeight()
+                        .padding(8.dp),
+                    text = "Select older than",
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+
+                OutlinedTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    value = daysInput,
+                    onValueChange = { value ->
+                        daysInput = value.filter { it.isDigit() }.take(5)
+                    },
+                    label = { Text("Days") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    listOf(30, 90, 180, 365).forEach { preset ->
+                        TextButton(
+                            onClick = { daysInput = preset.toString() }
+                        ) {
+                            Text(text = preset.toString())
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        modifier = Modifier.padding(4.dp),
+                        onClick = onDismissRequest
+                    ) {
+                        Text(text = "Cancel")
+                    }
+
+                    TextButton(
+                        modifier = Modifier.padding(4.dp),
+                        enabled = parsedDays != null,
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        onClick = {
+                            parsedDays?.let {
+                                onSelect(it)
+                                onDismissRequest()
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = "Select",
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
                 }
             }
         }
